@@ -184,6 +184,7 @@ open class MainActivity : AppCompatActivity() {
         PlatformWeTrakrSyncStorage.initialize(applicationContext)
         PlatformPublicMetaDbAuthPersistence.initialize(applicationContext)
         PlatformPublicMetaDbSyncStorage.initialize(applicationContext)
+        com.nuvio.app.features.yamtrack.PlatformYamtrackAuthPersistence.initialize(applicationContext)
         DiscordRpcStorage.initialize(applicationContext)
         SimklAuthStorage.initialize(applicationContext)
         SimklSyncStorage.initialize(applicationContext)

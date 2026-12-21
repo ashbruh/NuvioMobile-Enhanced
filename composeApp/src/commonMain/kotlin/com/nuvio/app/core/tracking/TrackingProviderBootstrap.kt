@@ -22,12 +22,14 @@ import com.nuvio.app.features.trakt.TraktTrackingProgressProvider
 import com.nuvio.app.features.wetrakr.WeTrakrTracker
 import com.nuvio.app.features.publicmetadb.PublicMetaDbTracker
 import com.nuvio.app.features.watching.sync.TraktWatchedSyncAdapter
+import com.nuvio.app.features.yamtrack.YamtrackTracker
 
 fun ensureTrackingProvidersRegistered() {
     MdbListTracker.register()
     AniListTracker.register()
     WeTrakrTracker.register()
     PublicMetaDbTracker.register()
+    YamtrackTracker.register()
     TraktAuthRepository.descriptor
     TraktScrobbleRepository.ensureRegistered()
     TraktSyncRepository.state

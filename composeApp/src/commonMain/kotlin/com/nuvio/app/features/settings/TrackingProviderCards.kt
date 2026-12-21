@@ -262,6 +262,7 @@ internal fun TrackingProviderCards(
         AniListProviderCard(Modifier.fillMaxWidth())
         WeTrakrProviderCard(Modifier.fillMaxWidth())
         PublicMetaDbProviderCard(Modifier.fillMaxWidth())
+        YamtrackProviderCard(Modifier.fillMaxWidth())
     }
 
     deviceCodeBrand?.let { brand ->

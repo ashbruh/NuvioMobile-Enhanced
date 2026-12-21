@@ -1,0 +1,293 @@
+name: "Yamtrack: follow Enhanced releases"
+
+# Builds Nuvio Enhanced + the Yamtrack tracker for every Nuvio Enhanced release.
+#
+# Every few hours this checks luqmanfadlli/NuvioMobile-Enhanced for a release
+# this fork hasn't built yet, merges that release's tag into the `yamtrack`
+# branch, builds an unsigned IPA, publishes it as `<tag>-yamtrack.<n>` and adds
+# it to the SideStore/AltStore source on the `store` branch.
+#
+# The Yamtrack code lives in its own files plus a few one-line hooks, so merges
+# are normally clean. If one conflicts, the run opens an issue and publishes
+# nothing; the source keeps offering the previous build.
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Enhanced release tag to build (default - the newest release)
+        required: false
+        type: string
+      rebuild:
+        description: Build again even if this tag already has a Yamtrack build
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: yamtrack-follow
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPOSITORY: luqmanfadlli/NuvioMobile-Enhanced
+  BRANCH: yamtrack
+
+jobs:
+  plan:
+    name: Find a new Enhanced release
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      tag: ${{ steps.plan.outputs.tag }}
+      release_tag: ${{ steps.plan.outputs.release_tag }}
+      build_index: ${{ steps.plan.outputs.build_index }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INPUT_TAG: ${{ inputs.tag }}
+      REBUILD: ${{ inputs.rebuild }}
+    steps:
+      - name: Pick the release to build
+        id: plan
+        run: |
+          set -euo pipefail
+          tag="$(printf '%s' "${INPUT_TAG:-}" | tr -d '[:space:]')"
+          if [[ -z "${tag}" ]]; then
+            tag="$(gh api "repos/${UPSTREAM_REPOSITORY}/releases?per_page=20" \
+              --jq '[.[] | select(.draft == false)][0].tag_name')"
+          fi
+          if [[ -z "${tag}" || "${tag}" == "null" ]]; then
+            echo "No published Enhanced release found." >&2
+            exit 1
+          fi
+          if [[ ! "${tag}" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+            echo "Unexpected tag name: ${tag}" >&2
+            exit 1
+          fi
+          prerelease="$(gh api "repos/${UPSTREAM_REPOSITORY}/releases/tags/${tag}" --jq '.prerelease')"
+          built="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq "[.[] | select(.tag_name | startswith(\"${tag}-yamtrack.\"))] | length")"
+          build=true
+          if (( built > 0 )) && [[ "${REBUILD:-false}" != "true" ]]; then
+            build=false
+            echo "Enhanced ${tag} already has a Yamtrack build."
+          fi
+          index=$(( built + 1 ))
+          {
+            echo "build=${build}"
+            echo "tag=${tag}"
+            echo "release_tag=${tag}-yamtrack.${index}"
+            echo "build_index=${index}"
+            echo "prerelease=${prerelease}"
+          } >> "${GITHUB_OUTPUT}"
+
+      # Upstream's own workflows (stale bots, release, store updates) must not run
+      # in this fork. Merges can bring new ones, so disable anything that isn't ours.
+      - name: Keep upstream workflows disabled
+        run: |
+          gh workflow list --repo "${GITHUB_REPOSITORY}" --all --json id,path,state \
+            --jq '.[] | select(.state == "active") | select(.path | test("^\\.github/workflows/yamtrack-") | not) | .id' \
+          | while read -r id; do
+              gh workflow disable "${id}" --repo "${GITHUB_REPOSITORY}" || true
+            done
+
+  ios:
+    name: Build ${{ needs.plan.outputs.release_tag }}
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    # Repository variables can move the build to a bigger runner or change the
+    # Kotlin/Native heap if the hosted runner runs out of memory.
+    runs-on: ${{ vars.YAMTRACK_IOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 240
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      build_number: ${{ steps.version.outputs.build_number }}
+      pushed: ${{ steps.merge.outputs.pushed }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      GRADLE_OPTS: -Dfile.encoding=UTF-8
+      KOTLIN_DAEMON_JVMARGS: -Xmx1024M
+      NUVIO_GRADLE_JVMARGS: -Xmx2048M -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=768M -XX:+UseG1GC
+      NUVIO_KOTLIN_NATIVE_JVMARGS: ${{ vars.NUVIO_KOTLIN_NATIVE_JVMARGS || '-Xmx6144M -XX:+UseG1GC' }}
+      NUVIO_LOCAL_PROPERTIES_BASE64: ${{ secrets.NUVIO_LOCAL_PROPERTIES_BASE64 }}
+    steps:
+      - name: Check out the yamtrack branch
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ env.BRANCH }}
+          fetch-depth: 0
+          # A token with the "workflows" permission lets the merge be pushed even
+          # when the release changed upstream's workflow files (GITHUB_TOKEN can't).
+          token: ${{ secrets.FORK_SYNC_TOKEN || github.token }}
+
+      - name: Merge the Enhanced release
+        id: merge
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags "https://github.com/${UPSTREAM_REPOSITORY}.git" "refs/tags/${TAG}:refs/tags/upstream-${TAG}"
+          pushed=false
+          if git merge-base --is-ancestor "refs/tags/upstream-${TAG}" HEAD; then
+            echo "The yamtrack branch already contains ${TAG}."
+          elif ! git merge --no-edit -m "Merge Nuvio Enhanced ${TAG}" "refs/tags/upstream-${TAG}"; then
+            conflicts="$(git diff --name-only --diff-filter=U | sed 's/^/- /')"
+            git merge --abort
+            title="Merge conflict with Nuvio Enhanced ${TAG}"
+            if [[ -z "$(gh issue list --repo "${GITHUB_REPOSITORY}" --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')" ]]; then
+              gh issue create --repo "${GITHUB_REPOSITORY}" --title "${title}" --body "Merging Enhanced \`${TAG}\` into \`${BRANCH}\` conflicts in:
+          ${conflicts}
+
+          Nothing was built or published; the source keeps offering the previous build. Resolve the merge on \`${BRANCH}\`, then run this workflow again." || true
+            fi
+            exit 1
+          fi
+          if [[ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/${BRANCH}")" ]]; then
+            if git push origin "HEAD:${BRANCH}"; then
+              pushed=true
+            else
+              echo "::warning::Could not push the merge to ${BRANCH} (the release probably changed upstream workflow files, which GITHUB_TOKEN may not push). Building from the merge anyway; add a FORK_SYNC_TOKEN secret to keep the branch current."
+            fi
+          else
+            pushed=true
+          fi
+          echo "pushed=${pushed}" >> "${GITHUB_OUTPUT}"
+
+      - name: Read the version
+        id: version
+        env:
+          BUILD_INDEX: ${{ needs.plan.outputs.build_index }}
+        run: |
+          set -euo pipefail
+          file=iosApp/Configuration/Version.xcconfig
+          version="$(sed -nE 's/^[[:space:]]*MARKETING_VERSION[[:space:]]*=[[:space:]]*([^[:space:]#]+).*$/\1/p' "${file}" | head -n 1)"
+          upstream_build="$(sed -nE 's/^[[:space:]]*CURRENT_PROJECT_VERSION[[:space:]]*=[[:space:]]*([0-9]+).*$/\1/p' "${file}" | head -n 1)"
+          # Above Enhanced's own build number, so SideStore offers this build over an
+          # installed Enhanced of the same version. Not committed.
+          build_number=$(( upstream_build * 100 + BUILD_INDEX ))
+          sed -i '' -E "s/^([[:space:]]*CURRENT_PROJECT_VERSION[[:space:]]*=[[:space:]]*).*/\1${build_number}/" "${file}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "build_number=${build_number}" >> "${GITHUB_OUTPUT}"
+          echo "Building ${version} (${build_number})"
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Cache Kotlin Native
+        uses: actions/cache@v5
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            konan-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Configure build properties
+        run: |
+          set -euo pipefail
+          # Optional: your own service keys (Trakt, Simkl, Nuvio sync…) as a
+          # base64-encoded local.properties. Without it those sign-ins are off.
+          if [[ -n "${NUVIO_LOCAL_PROPERTIES_BASE64}" ]]; then
+            printf '%s' "${NUVIO_LOCAL_PROPERTIES_BASE64}" | base64 --decode > local.properties
+            sed -i '' -E '/^[[:space:]]*(sdk\.dir|NUVIO_RELEASE_STORE_FILE)[[:space:]]*=/d' local.properties
+          else
+            : > local.properties
+          fi
+          gradle_user_home="${GRADLE_USER_HOME:-${HOME}/.gradle}"
+          mkdir -p "${gradle_user_home}"
+          {
+            echo "org.gradle.jvmargs=${NUVIO_GRADLE_JVMARGS}"
+            echo "kotlin.daemon.jvmargs=${KOTLIN_DAEMON_JVMARGS}"
+            echo "kotlin.native.jvmArgs=${NUVIO_KOTLIN_NATIVE_JVMARGS}"
+            echo "org.gradle.parallel=false"
+            echo "org.gradle.workers.max=1"
+            echo "kotlin.native.disableCompilerDaemon=true"
+            echo "nuvio.ios.releaseDisablePhases=DevirtualizationAnalysis,Devirtualization,RemoveRedundantCallsToStaticInitializersPhase"
+          } >> "${gradle_user_home}/gradle.properties"
+          xcodebuild -version
+
+      - name: Prepare iOS dependencies
+        run: ./scripts/prepare-ios-dependencies.sh
+
+      - name: Build the unsigned IPA
+        run: |
+          set -euo pipefail
+          ./scripts/build-ios-ipa.sh "${{ steps.version.outputs.version }}"
+          mv build/ios-ipa/*.ipa "build/ios-ipa/nuvio-${{ steps.version.outputs.version }}-yamtrack.ipa"
+
+      - name: Upload the IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuvio-yamtrack-ipa
+          path: build/ios-ipa/*.ipa
+          if-no-files-found: error
+
+  publish:
+    name: Publish ${{ needs.plan.outputs.release_tag }}
+    needs: [plan, ios]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
+      VERSION: ${{ needs.ios.outputs.version }}
+      BUILD_NUMBER: ${{ needs.ios.outputs.build_number }}
+      PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+    steps:
+      - name: Download the IPA
+        uses: actions/download-artifact@v8
+        with:
+          name: nuvio-yamtrack-ipa
+          path: release-assets
+
+      - name: Create the release
+        run: |
+          set -euo pipefail
+          ipa="$(find release-assets -name '*.ipa' | head -n 1)"
+          cat > notes.md <<EOF
+          Nuvio Enhanced [${TAG}](https://github.com/${UPSTREAM_REPOSITORY}/releases/tag/${TAG}) with the Yamtrack tracker added.
+
+          - Enhanced's changes: see the [${TAG} release notes](https://github.com/${UPSTREAM_REPOSITORY}/releases/tag/${TAG}).
+          - Yamtrack: Settings → Tracking → Yamtrack. Needs a server running \`ghcr.io/ashbruh/yamtrack\`.
+
+          Unsigned IPA (version ${VERSION}, build ${BUILD_NUMBER}); install with SideStore/AltStore or sign it yourself.
+          EOF
+          args=("${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --target "${BRANCH}" --title "Nuvio ${VERSION} + Yamtrack" --notes-file notes.md)
+          if [[ "${PRERELEASE}" == "true" ]]; then args+=(--prerelease); fi
+          gh release create "${args[@]}" "${ipa}"
+
+      - name: Check out the store branch
+        uses: actions/checkout@v6
+        with:
+          ref: store
+          path: store
+
+      - name: Add the build to the sideload source
+        run: |
+          set -euo pipefail
+          release_json="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}")"
+          python3 store/update_source.py store/source.json \
+            --version "${VERSION}" \
+            --build "${BUILD_NUMBER}" \
+            --date "$(jq -r '.published_at' <<<"${release_json}")" \
+            --url "$(jq -r '.assets[] | select(.name | endswith(".ipa")) | .browser_download_url' <<<"${release_json}")" \
+            --size "$(jq -r '.assets[] | select(.name | endswith(".ipa")) | .size' <<<"${release_json}")" \
+            --notes "Nuvio Enhanced ${TAG} + Yamtrack tracker. Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${RELEASE_TAG}"
+          cd store
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source.json
+          git commit -m "Add ${RELEASE_TAG} to the source"
+          git push origin HEAD:store
