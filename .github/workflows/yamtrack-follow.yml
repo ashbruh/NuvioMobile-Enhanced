@@ -48,6 +48,9 @@ jobs:
       release_tag: ${{ steps.plan.outputs.release_tag }}
       build_index: ${{ steps.plan.outputs.build_index }}
       prerelease: ${{ steps.plan.outputs.prerelease }}
+      runner: ${{ steps.toolchain.outputs.runner }}
+      developer_dir: ${{ steps.toolchain.outputs.developer_dir }}
+      kn_jvmargs: ${{ steps.toolchain.outputs.kn_jvmargs }}
     env:
       GH_TOKEN: ${{ github.token }}
       INPUT_TAG: ${{ inputs.tag }}
@@ -87,6 +90,40 @@ jobs:
             echo "prerelease=${prerelease}"
           } >> "${GITHUB_OUTPUT}"
 
+      # Build the way Enhanced builds this release: same runner, Xcode and
+      # Kotlin/Native heap, read from its own release workflow at that tag.
+      # Repository variables override them.
+      - name: Read Enhanced's iOS toolchain
+        id: toolchain
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          VAR_RUNNER: ${{ vars.YAMTRACK_IOS_RUNNER }}
+          VAR_DEVELOPER_DIR: ${{ vars.YAMTRACK_DEVELOPER_DIR }}
+          VAR_KN_JVMARGS: ${{ vars.NUVIO_KOTLIN_NATIVE_JVMARGS }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${UPSTREAM_REPOSITORY}/contents/.github/workflows/mobile-release.yml?ref=${TAG}" \
+            --jq '.content' | base64 --decode > upstream-release.yml || : > upstream-release.yml
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --quiet --user pyyaml
+          python3 - <<'PY' >> "${GITHUB_OUTPUT}"
+          import os, sys, yaml
+          runner, developer_dir, jvmargs = "xcode-27", "", "-Xmx9216M -XX:+UseG1GC"
+          try:
+              job = yaml.safe_load(open("upstream-release.yml"))["jobs"]["ios"]
+              runner = job.get("runs-on") or runner
+              env = job.get("env") or {}
+              developer_dir = env.get("DEVELOPER_DIR", developer_dir)
+              jvmargs = env.get("NUVIO_KOTLIN_NATIVE_JVMARGS", jvmargs)
+          except Exception as error:
+              print(f"::warning::Could not read Enhanced's iOS toolchain ({error}); using defaults.", file=sys.stderr)
+          runner = os.environ.get("VAR_RUNNER") or runner
+          developer_dir = os.environ.get("VAR_DEVELOPER_DIR") or developer_dir
+          jvmargs = os.environ.get("VAR_KN_JVMARGS") or jvmargs
+          print(f"runner={runner}")
+          print(f"developer_dir={developer_dir}")
+          print(f"kn_jvmargs={jvmargs}")
+          PY
+
       # Upstream's own workflows (stale bots, release, store updates) must not run
       # in this fork. Merges can bring new ones, so disable anything that isn't ours.
       - name: Keep upstream workflows disabled
@@ -101,9 +138,7 @@ jobs:
     name: Build ${{ needs.plan.outputs.release_tag }}
     needs: plan
     if: needs.plan.outputs.build == 'true'
-    # Repository variables can move the build to a bigger runner or change the
-    # Kotlin/Native heap if the hosted runner runs out of memory.
-    runs-on: ${{ vars.YAMTRACK_IOS_RUNNER || 'macos-26' }}
+    runs-on: ${{ needs.plan.outputs.runner }}
     timeout-minutes: 240
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -115,7 +150,8 @@ jobs:
       GRADLE_OPTS: -Dfile.encoding=UTF-8
       KOTLIN_DAEMON_JVMARGS: -Xmx1024M
       NUVIO_GRADLE_JVMARGS: -Xmx2048M -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=768M -XX:+UseG1GC
-      NUVIO_KOTLIN_NATIVE_JVMARGS: ${{ vars.NUVIO_KOTLIN_NATIVE_JVMARGS || '-Xmx6144M -XX:+UseG1GC' }}
+      NUVIO_KOTLIN_NATIVE_JVMARGS: ${{ needs.plan.outputs.kn_jvmargs }}
+      PLAN_DEVELOPER_DIR: ${{ needs.plan.outputs.developer_dir }}
       NUVIO_LOCAL_PROPERTIES_BASE64: ${{ secrets.NUVIO_LOCAL_PROPERTIES_BASE64 }}
     steps:
       - name: Check out the yamtrack branch
@@ -176,6 +212,14 @@ jobs:
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
           echo "build_number=${build_number}" >> "${GITHUB_OUTPUT}"
           echo "Building ${version} (${build_number})"
+
+      - name: Select Xcode
+        run: |
+          if [[ -n "${PLAN_DEVELOPER_DIR}" && -d "${PLAN_DEVELOPER_DIR}" ]]; then
+            echo "DEVELOPER_DIR=${PLAN_DEVELOPER_DIR}" >> "${GITHUB_ENV}"
+          elif [[ -n "${PLAN_DEVELOPER_DIR}" ]]; then
+            echo "::warning::${PLAN_DEVELOPER_DIR} is not on this runner; using the default Xcode."
+          fi
 
       - name: Set up Java
         uses: actions/setup-java@v5

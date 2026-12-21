@@ -65,7 +65,8 @@ The Yamtrack code is in new files, plus one-line hooks:
 | --- | --- | --- |
 | `NUVIO_LOCAL_PROPERTIES_BASE64` | secret | Your own `local.properties` (base64), for the service keys Enhanced's official builds embed (Trakt, Simkl, MDBList, Nuvio account sync…). Without it those sign-ins are unavailable in this build. |
 | `FORK_SYNC_TOKEN` | secret | A fine-grained token with Contents + Workflows write on this repo. Lets the merge be pushed when Enhanced changes its workflow files (the default token can't). |
-| `YAMTRACK_IOS_RUNNER` | variable | Runner label for the iOS build (default `macos-26`). |
-| `NUVIO_KOTLIN_NATIVE_JVMARGS` | variable | Kotlin/Native heap for the build (default `-Xmx6144M -XX:+UseG1GC`). |
+| `YAMTRACK_IOS_RUNNER` | variable | Runner label for the iOS build (default: whatever Enhanced uses for that release, currently `xcode-27`). |
+| `YAMTRACK_DEVELOPER_DIR` | variable | Xcode to build with (default: Enhanced's choice for that release). |
+| `NUVIO_KOTLIN_NATIVE_JVMARGS` | variable | Kotlin/Native heap (default: Enhanced's value for that release, currently 9 GB). |
 
 Licensed like Nuvio, under GPL-3.0.
