@@ -6,7 +6,9 @@
   "iconURL": "https://raw.githubusercontent.com/ashbruh/NuvioMobile-Enhanced/yamtrack/iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png",
   "website": "https://github.com/ashbruh/NuvioMobile-Enhanced/tree/yamtrack",
   "tintColor": "#7B2FF7",
-  "featuredApps": ["com.nuvio.media"],
+  "featuredApps": [
+    "com.nuvio.media"
+  ],
   "news": [],
   "apps": [
     {
@@ -19,8 +21,26 @@
       "tintColor": "#7B2FF7",
       "category": "entertainment",
       "screenshotURLs": [],
-      "appPermissions": {"entitlements": [], "privacy": {}},
-      "versions": []
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      },
+      "versions": [
+        {
+          "version": "1.1.0-beta.9",
+          "buildVersion": "16701",
+          "date": "2026-12-21T06:29:53Z",
+          "localizedDescription": "Nuvio Enhanced 1.1.0-beta.9 + Yamtrack tracker. Release: https://github.com/ashbruh/NuvioMobile-Enhanced/releases/tag/1.1.0-beta.9-yamtrack.1",
+          "downloadURL": "https://github.com/ashbruh/NuvioMobile-Enhanced/releases/download/1.1.0-beta.9-yamtrack.1/nuvio-1.1.0-beta.9-yamtrack.ipa",
+          "size": 100418641,
+          "minOSVersion": "16.1"
+        }
+      ],
+      "version": "1.1.0-beta.9",
+      "versionDate": "2026-12-21T06:29:53Z",
+      "versionDescription": "Nuvio Enhanced 1.1.0-beta.9 + Yamtrack tracker. Release: https://github.com/ashbruh/NuvioMobile-Enhanced/releases/tag/1.1.0-beta.9-yamtrack.1",
+      "downloadURL": "https://github.com/ashbruh/NuvioMobile-Enhanced/releases/download/1.1.0-beta.9-yamtrack.1/nuvio-1.1.0-beta.9-yamtrack.ipa",
+      "size": 100418641
     }
   ]
 }
