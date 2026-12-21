@@ -1,0 +1,26 @@
+{
+  "name": "Nuvio + Yamtrack",
+  "identifier": "io.github.ashbruh.nuvio-yamtrack",
+  "subtitle": "Nuvio Enhanced with Yamtrack tracking",
+  "description": "Builds of Nuvio Enhanced (luqmanfadlli/NuvioMobile-Enhanced) with a Yamtrack tracker added. A new build follows every Enhanced release automatically. Unofficial: not affiliated with Nuvio or Nuvio Enhanced.",
+  "iconURL": "https://raw.githubusercontent.com/ashbruh/NuvioMobile-Enhanced/yamtrack/iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png",
+  "website": "https://github.com/ashbruh/NuvioMobile-Enhanced/tree/yamtrack",
+  "tintColor": "#7B2FF7",
+  "featuredApps": ["com.nuvio.media"],
+  "news": [],
+  "apps": [
+    {
+      "name": "Nuvio (Yamtrack)",
+      "bundleIdentifier": "com.nuvio.media",
+      "developerName": "ashbruh (unofficial build)",
+      "subtitle": "Nuvio Enhanced that records your watches in Yamtrack",
+      "localizedDescription": "Nuvio Enhanced, rebuilt for every Enhanced release with one addition: a Yamtrack tracker (Settings → Tracking → Yamtrack). Movies and episodes you finish, and anything you mark as watched, are recorded on your self-hosted Yamtrack; anime is matched to the MAL or AniList entry you track. Needs a Yamtrack server running ghcr.io/ashbruh/yamtrack. Replaces Nuvio Enhanced (same app ID), keeping your data.",
+      "iconURL": "https://raw.githubusercontent.com/ashbruh/NuvioMobile-Enhanced/yamtrack/iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png",
+      "tintColor": "#7B2FF7",
+      "category": "entertainment",
+      "screenshotURLs": [],
+      "appPermissions": {"entitlements": [], "privacy": {}},
+      "versions": []
+    }
+  ]
+}
