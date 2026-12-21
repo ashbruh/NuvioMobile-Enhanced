@@ -37,6 +37,7 @@ concurrency:
 env:
   UPSTREAM_REPOSITORY: luqmanfadlli/NuvioMobile-Enhanced
   BRANCH: yamtrack
+  NUVIO_SERVER: https://api.nuvio.tv
 
 jobs:
   plan:
@@ -241,7 +242,7 @@ jobs:
       - name: Configure build properties
         run: |
           set -euo pipefail
-          # Optional: your own service keys (Trakt, Simkl, Nuvio sync…) as a
+          # Optional: your own service keys (Trakt, Simkl, MDBList…) as a
           # base64-encoded local.properties. Without it those sign-ins are off.
           if [[ -n "${NUVIO_LOCAL_PROPERTIES_BASE64}" ]]; then
             printf '%s' "${NUVIO_LOCAL_PROPERTIES_BASE64}" | base64 --decode > local.properties
@@ -261,6 +262,22 @@ jobs:
             echo "nuvio.ios.releaseDisablePhases=DevirtualizationAnalysis,Devirtualization,RemoveRedundantCallsToStaticInitializersPhase"
           } >> "${gradle_user_home}/gradle.properties"
           xcodebuild -version
+
+      # Nuvio accounts and sync: the official server publishes its address and public
+      # client key for apps at /.well-known/nuvio, so read them from there instead of
+      # hardcoding them. A NUVIO_SUPABASE_URL in your own local.properties wins.
+      - name: Use the official Nuvio server
+        run: |
+          set -euo pipefail
+          if grep -Eq '^[[:space:]]*NUVIO_SUPABASE_URL[[:space:]]*=[[:space:]]*[^[:space:]]' local.properties; then
+            echo "Using the Nuvio server from NUVIO_LOCAL_PROPERTIES_BASE64."
+            exit 0
+          fi
+          # No key means no build: publishing one that can't sign in would be worse than waiting.
+          curl -fsS --retry 5 --retry-all-errors --max-time 30 \
+            -o "${RUNNER_TEMP}/nuvio-server.json" "${NUVIO_SERVER}/.well-known/nuvio"
+          python3 scripts/yamtrack-nuvio-server.py "${NUVIO_SERVER}" "${RUNNER_TEMP}/nuvio-server.json" >> local.properties
+          echo "Using ${NUVIO_SERVER}."
 
       - name: Prepare iOS dependencies
         run: ./scripts/prepare-ios-dependencies.sh

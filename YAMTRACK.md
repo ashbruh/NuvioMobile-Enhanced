@@ -27,6 +27,12 @@ The server must run the [`ghcr.io/ashbruh/yamtrack`](https://github.com/ashbruh/
 image (Yamtrack's `dev` branch plus `/api/ext/v1/`). If Yamtrack sits behind an auth proxy
 such as Pangolin or Authelia, let `/api/*` through without the proxy's sign-in.
 
+## Nuvio account and sync
+
+Your normal Nuvio account works. Each build reads the official server's address and public
+client key from [`api.nuvio.tv/.well-known/nuvio`](https://api.nuvio.tv/.well-known/nuvio),
+which Nuvio publishes for client apps.
+
 ## What gets recorded
 
 | In Nuvio | In Yamtrack |
@@ -63,7 +69,7 @@ The Yamtrack code is in new files, plus one-line hooks:
 
 | Name | Kind | What it does |
 | --- | --- | --- |
-| `NUVIO_LOCAL_PROPERTIES_BASE64` | secret | Your own `local.properties` (base64), for the service keys Enhanced's official builds embed (Trakt, Simkl, MDBList, Nuvio account sync…). Without it those sign-ins are unavailable in this build. |
+| `NUVIO_LOCAL_PROPERTIES_BASE64` | secret | Your own `local.properties` (base64), for the service keys Enhanced's official builds embed (Trakt, Simkl, MDBList…). Without it those sign-ins are unavailable in this build. Set `NUVIO_SUPABASE_URL` and `NUVIO_SUPABASE_ANON_KEY` in it to build against your own Nuvio server. |
 | `FORK_SYNC_TOKEN` | secret | A fine-grained token with Contents + Workflows write on this repo. Lets the merge be pushed when Enhanced changes its workflow files (the default token can't). |
 | `YAMTRACK_IOS_RUNNER` | variable | Runner label for the iOS build (default: whatever Enhanced uses for that release, currently `xcode-27`). |
 | `YAMTRACK_DEVELOPER_DIR` | variable | Xcode to build with (default: Enhanced's choice for that release). |
