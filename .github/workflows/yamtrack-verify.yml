@@ -1,0 +1,63 @@
+name: "Yamtrack: verify branch"
+
+# Temporary check for the official-API branch: compiles Nuvio for the iOS
+# simulator and runs the Yamtrack tests. Removed before the branch is merged.
+on:
+  push:
+    branches: [yamtrack-official-api]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yamtrack-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Compile and run the Yamtrack tests
+    runs-on: ${{ vars.YAMTRACK_IOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 180
+    env:
+      GRADLE_OPTS: -Dfile.encoding=UTF-8
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Cache Kotlin Native
+        uses: actions/cache@v5
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            konan-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Configure build properties
+        run: |
+          set -euo pipefail
+          : > local.properties
+          gradle_user_home="${GRADLE_USER_HOME:-${HOME}/.gradle}"
+          mkdir -p "${gradle_user_home}"
+          {
+            echo "org.gradle.jvmargs=-Xmx2048M -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=768M -XX:+UseG1GC"
+            echo "kotlin.daemon.jvmargs=-Xmx1024M"
+            echo "kotlin.native.jvmArgs=${{ vars.NUVIO_KOTLIN_NATIVE_JVMARGS || '-Xmx9216M -XX:+UseG1GC' }}"
+            echo "org.gradle.parallel=false"
+            echo "org.gradle.workers.max=1"
+            echo "kotlin.native.disableCompilerDaemon=true"
+          } >> "${gradle_user_home}/gradle.properties"
+          xcodebuild -version
+
+      - name: Prepare iOS dependencies
+        run: ./scripts/prepare-ios-dependencies.sh
+
+      - name: Run the Yamtrack tests (iOS simulator)
+        run: ./gradlew :composeApp:iosSimulatorArm64Test --tests 'com.nuvio.app.features.yamtrack.*' --stacktrace
