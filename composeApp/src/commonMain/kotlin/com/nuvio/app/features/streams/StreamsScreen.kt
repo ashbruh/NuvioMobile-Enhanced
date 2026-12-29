@@ -1042,7 +1042,12 @@ private fun LazyListScope.streamSection(
                     }
                 },
                 onLongClick = {
-                    if (stream.playableDirectUrl != null || stream.shouldOpenExternally || stream.isAddonDebridCandidate) {
+                    if (
+                        stream.playableDirectUrl != null ||
+                        stream.shouldOpenExternally ||
+                        stream.isAddonDebridCandidate ||
+                        stream.needsServerPreparation
+                    ) {
                         onStreamLongPress(stream)
                     }
                 },
@@ -1266,6 +1271,7 @@ private fun StreamActionsSheet(
     val coroutineScope = rememberCoroutineScope()
 
     NuvioModalBottomSheet(
+        scrollContent = false,
         onDismissRequest = {
             coroutineScope.launch {
                 dismissNuvioBottomSheet(sheetState = sheetState, onDismiss = onDismiss)
@@ -1620,7 +1626,7 @@ internal fun StreamSearchEmptyBlock(modifier: Modifier = Modifier) {
 /** The source name to show; the downloaded copy is labelled here because it's built outside composition. */
 @Composable
 internal fun AddonStreamGroup.displayName(): String =
-    displayAddonName(addonId, addonName)
+    displayName ?: displayAddonName(addonId, addonName)
 
 @Composable
 internal fun StreamItem.displayAddonName(): String =
