@@ -5,16 +5,17 @@ import kotlinx.serialization.json.Json
 
 /**
  * Yamtrack is self-hosted, so there is no fixed API host: each profile stores the address of
- * its own server. Nuvio talks to the ashbruh/Yamtrack fork, which adds `/api/ext/v1/` (sign-in,
- * ID resolution and scrobbling) on top of Yamtrack's official `/api/v1/`.
+ * its own server. Nuvio talks only to Yamtrack's official REST API (`/api/v1/`, Yamtrack 0.27+
+ * with API_ENABLED=True); matching IDs to Yamtrack entries and recording watches happen here.
  */
 object YamtrackConfig {
-    const val EXT_PATH = "api/ext/v1/"
     const val OFFICIAL_PATH = "api/v1/"
-    const val EXT_SERVICE = "yamtrack-ext"
     const val USER_AGENT = "NuvioMobile-Yamtrack"
-    const val PROJECT_URL = "https://github.com/ashbruh/Yamtrack"
+    const val PROJECT_URL = "https://github.com/FuzzyGrim/Yamtrack"
     const val ARM_BASE_URL = "https://arm.haglund.dev/api/v2"
+
+    /** AniBridge's anime mappings, the same file Yamtrack's own Plex/Jellyfin webhooks use. */
+    const val ANIME_MAPPINGS_URL = "https://github.com/anibridge/anibridge-mappings/releases/download/v3/mappings.min.json"
 }
 
 internal val yamtrackJson = Json {
@@ -41,7 +42,7 @@ enum class YamtrackAuthError {
     MISSING_FIELDS,
     INVALID_ADDRESS,
     NOT_YAMTRACK,
-    NEEDS_FORK,
+    API_DISABLED,
     BLOCKED_BY_PROXY,
     INVALID_CREDENTIALS,
     INVALID_TOKEN,

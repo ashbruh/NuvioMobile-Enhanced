@@ -15,9 +15,9 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * What the fork's `/api/ext/v1/scrobble` needs to find an item: a type, any of the IDs it
- * understands (IMDb, TMDB, TVDB, MAL, AniList), and the episode. The server picks the entry the
- * user already tracks, so a show tracked as anime is recorded as anime and vice versa.
+ * What is needed to find an item in Yamtrack: a type, any of the IDs matching understands (IMDb,
+ * TMDB, TVDB, MAL, AniList), and the episode. [YamtrackResolver] picks the entry the user already
+ * tracks, so a show tracked as anime is recorded as anime and vice versa.
  */
 internal data class YamtrackTarget(
     val isMovie: Boolean,
@@ -111,9 +111,9 @@ internal object YamtrackTargets {
             imdb = ids.imdb?.trim()?.takeIf { it.startsWith("tt", ignoreCase = true) },
             tmdb = ids.tmdb,
             tvdb = ids.tvdb?.trim()?.takeIf(String::isNotEmpty),
-            // No MAL/AniList here: these episodes use TVDB-style season numbering, and the server
-            // would read the episode number as an absolute anime episode. It maps the show to
-            // the user's anime entry itself when that is how they track it.
+            // No MAL/AniList here: these episodes use TVDB-style season numbering, which would be
+            // read as an absolute anime episode. The resolver maps the show to the user's anime
+            // entry through the season mappings when that is how they track it.
             season = if (isMovie) null else (episode?.season ?: 1),
             episode = if (isMovie) null else episode?.number,
             title = media.title,
