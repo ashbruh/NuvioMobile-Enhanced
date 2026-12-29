@@ -60,14 +60,14 @@ or build this branch yourself (see [Build from source](#build-from-source)); the
 
 ### Connect
 
-1. Run a Yamtrack server with the [`ghcr.io/ashbruh/yamtrack`](https://github.com/ashbruh/Yamtrack) image
-   (Yamtrack's `dev` branch plus the `/api/ext/v1/` extras the app signs in with).
+1. Run Yamtrack 0.27 or newer (the official image) with its API turned on: `API_ENABLED=True`.
 2. In Nuvio: **Settings → Tracking → Yamtrack → Connect**.
 3. Enter the address you open Yamtrack at, then your username and password, or an API token from Yamtrack's
    **Settings → Integrations**.
 
 If Yamtrack sits behind an auth proxy such as Pangolin or Authelia, let `/api/*` through without the proxy's
-sign-in, or the app can't reach it.
+sign-in, or the app can't reach it. Password sign-in also needs `/accounts/login/` and `/settings/integrations`
+let through: Nuvio signs in on Yamtrack's own sign-in page once to read your API token, and keeps only the token.
 
 ### What gets recorded
 
