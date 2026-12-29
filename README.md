@@ -2,59 +2,99 @@
 
   <img src="https://nuvio.tv/assets/nuvio-app-logo-wordmark.webp" alt="Nuvio" width="320" />
 
-  <h1>Nuvio Enhanced</h1>
+  <h1>Nuvio Enhanced + Yamtrack</h1>
 
   <p>
-    An unofficial fork of <a href="https://github.com/NuvioMedia/NuvioMobile">Nuvio Mobile</a> that keeps pace with
-    upstream and adds the features and platform polish on top of it.
+    <a href="https://github.com/luqmanfadlli/NuvioMobile-Enhanced">Nuvio Enhanced</a> with one addition: a
+    <a href="https://github.com/FuzzyGrim/Yamtrack">Yamtrack</a> tracker, so everything you watch in Nuvio is recorded
+    on your own self-hosted Yamtrack.
     <br /><br />
-    Bring your own sources. Nuvio turns them into a library with artwork, ratings, subtitles, and your place saved on every screen.
+    A new build follows every Enhanced release automatically, with the Yamtrack tracker merged in.
   </p>
 
   <p>
-    <a href="https://github.com/luqmanfadlli/NuvioMobile-Enhanced/releases/latest">Releases</a> ·
-    <a href="https://github.com/NuvioMedia/NuvioMobile">Upstream project</a> ·
-    <a href="https://nuvio.tv">nuvio.tv</a> ·
-    <a href="https://nuvio.tv/support">Support Nuvio</a>
+    <a href="https://github.com/ashbruh/NuvioMobile-Enhanced/releases">Releases</a> ·
+    <a href="#install">SideStore source</a> ·
+    <a href="./YAMTRACK.md">Yamtrack details</a> ·
+    <a href="https://github.com/luqmanfadlli/NuvioMobile-Enhanced">Nuvio Enhanced</a> ·
+    <a href="https://nuvio.tv">nuvio.tv</a>
   </p>
 
 </div>
 
-> **Unofficial.** This fork is not affiliated with or supported by the Nuvio team. Please report bugs you find here to
-> **this** repository, not upstream — unless you can reproduce them on an official build too.
+> **Unofficial.** This is a personal build of Nuvio Enhanced. It isn't affiliated with or supported by the Nuvio team
+> or by Nuvio Enhanced. Report Yamtrack tracker problems here, and anything else to
+> [Nuvio Enhanced](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/issues), unless it only happens in this build.
 
 ---
 
 ## Install
 
-### iOS — AltStore / SideStore
+### iOS: SideStore / AltStore
 
-Add this source, then install **Nuvio Enhanced** from it:
-
-```
-https://github.com/luqmanfadlli/NuvioMobile-Enhanced/raw/refs/heads/enhanced/store.json
-```
-or grab the IPA from [the latest release](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/releases/latest).
-
-#### Beta builds
-
-Pre-release builds have their own source. Add it instead of the stable one if you want to try new features early:
+Add this source, then install **Nuvio (Yamtrack)** from it:
 
 ```
-https://github.com/luqmanfadlli/NuvioMobile-Enhanced/raw/refs/heads/enhanced/store-beta.json
+https://raw.githubusercontent.com/ashbruh/NuvioMobile-Enhanced/store/source.json
 ```
 
-Both sources install the same app, so use only one of them on a device. Beta IPAs are also attached to the [pre-releases](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/releases).
+or grab the unsigned IPA from [Releases](https://github.com/ashbruh/NuvioMobile-Enhanced/releases) and sign it yourself.
+
+- Builds are named after the Enhanced release they're made from: `1.1.0-beta.12-yamtrack.1` is Enhanced
+  `1.1.0-beta.12` with the tracker, first build. A rebuild of the same release gets `.2`, `.3` and so on.
+- The app ID is the same as Nuvio Enhanced (`com.nuvio.media`), so it replaces an installed Enhanced and keeps your
+  data. Remove Enhanced's own source from SideStore afterwards, or it will offer Enhanced's build as an update and
+  drop the tracker.
+- Each build's number is Enhanced's build number × 100 plus the build index, so SideStore always sees it as newer
+  than the matching Enhanced build.
+- Enhanced's beta releases are followed too; this source carries them as they come.
 
 ### Android
 
-Grab the APK from [the latest release](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/releases/latest). Beta APKs are on the [pre-releases](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/releases).
+Only iOS is built here. On Android, use [Nuvio Enhanced's APK](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/releases),
+or build this branch yourself (see [Build from source](#build-from-source)); the tracker works on Android too.
+
+---
+
+## Yamtrack tracking
+
+### Connect
+
+1. Run a Yamtrack server with the [`ghcr.io/ashbruh/yamtrack`](https://github.com/ashbruh/Yamtrack) image
+   (Yamtrack's `dev` branch plus the `/api/ext/v1/` extras the app signs in with).
+2. In Nuvio: **Settings → Tracking → Yamtrack → Connect**.
+3. Enter the address you open Yamtrack at, then your username and password, or an API token from Yamtrack's
+   **Settings → Integrations**.
+
+If Yamtrack sits behind an auth proxy such as Pangolin or Authelia, let `/api/*` through without the proxy's
+sign-in, or the app can't reach it.
+
+### What gets recorded
+
+| In Nuvio | In Yamtrack |
+| --- | --- |
+| You finish a movie or episode (past 80%, or into the credits) | Recorded as watched, once per playback |
+| You mark a movie, episode, season or show as watched | Each movie or episode recorded as watched, at the time you marked it |
+| You unmark it | Episode: its latest watch is removed. Movie: back to In progress. Anime: progress steps back to before that episode |
+
+Items are matched by IMDb, TMDB or TVDB ID. Anime from anime addons (Kitsu, MAL, AniList IDs) is sent as the MAL or
+AniList entry with its absolute episode number. Anime from IMDb-based addons is matched to the MAL or AniList entry
+you track, through Yamtrack's anime mappings, or recorded as a TV show if that's how you track it.
+
+Tracking is one way: Nuvio writes to Yamtrack and doesn't read your Yamtrack library or progress back.
+
+### Your Nuvio account
+
+Your normal Nuvio account and its sync work as in Enhanced. Each build reads the official server's address and
+public client key from [`api.nuvio.tv/.well-known/nuvio`](https://api.nuvio.tv/.well-known/nuvio), which Nuvio
+publishes for client apps. Trakt, Simkl and MDBList sign-in need app keys that aren't public, so they're off in
+these builds unless you add your own (see [YAMTRACK.md](./YAMTRACK.md#optional-secrets-and-variables)).
 
 ---
 
 ## What Enhanced adds
 
-Everything below is added on top of upstream Nuvio Mobile. Features that upstream has since adopted are dropped from this list.
+Everything below comes from [Nuvio Enhanced](https://github.com/luqmanfadlli/NuvioMobile-Enhanced) and is added on top of upstream Nuvio Mobile. This list is Enhanced's own, as of the last release merged here; [Enhanced's README](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/blob/enhanced/README.md) always has the newest one.
 
 ### Home
 
@@ -247,10 +287,12 @@ Upstream Nuvio has no Live TV. This fork adds the whole feature.
 ## Build from source
 
 ```bash
-git clone https://github.com/luqmanfadlli/NuvioMobile-Enhanced.git
+git clone https://github.com/ashbruh/NuvioMobile-Enhanced.git
 cd NuvioMobile-Enhanced
-git checkout enhanced
+git checkout yamtrack
 ```
+
+The `yamtrack` branch is Enhanced plus the tracker; `enhanced` is Enhanced as it was last forked.
 
 ### Android
 
@@ -276,23 +318,35 @@ env NUVIO_IOS_DISTRIBUTION=full xcodebuild \
   build
 ```
 
-## Staying in sync
+CI builds the release IPA with `scripts/build-ios-ipa.sh`, the same way Enhanced does.
 
-This fork tracks `upstream/cmp-rewrite` and merges upstream releases as they land. If you are working on the fork:
+## Staying in sync with Enhanced
 
-```bash
-git remote add upstream https://github.com/NuvioMedia/NuvioMobile.git
-git fetch upstream
-git merge upstream/cmp-rewrite
-```
+The [`Yamtrack: follow Enhanced releases`](./.github/workflows/yamtrack-follow.yml) workflow keeps this fork
+current. On a schedule (every 3 hours), and whenever it's run by hand from the Actions tab, it:
+
+1. Looks for the newest [Nuvio Enhanced release](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/releases)
+   that has no `-yamtrack.<n>` build here yet.
+2. Merges that release's tag into the `yamtrack` branch. The tracker lives in its own files plus a few one-line
+   hooks, so merges are normally clean. If only this README or `YAMTRACK.md` conflicts, this fork's version is kept.
+   Any other conflict opens an issue and publishes nothing, so the source keeps offering the previous build.
+3. Builds an unsigned IPA with the same runner, Xcode and Kotlin/Native settings Enhanced used for that release,
+   pointed at the official Nuvio server.
+4. Publishes it as a release named `<tag>-yamtrack.<n>` and adds it to the SideStore source on the
+   [`store`](https://github.com/ashbruh/NuvioMobile-Enhanced/tree/store) branch.
+
+To build a specific Enhanced release, or rebuild one, run the workflow by hand with the **tag** and **rebuild**
+inputs. [YAMTRACK.md](./YAMTRACK.md) lists the files the tracker touches and the optional secrets and variables.
 
 ---
 
 ## Credits
 
-Nuvio is built by [NuvioMedia](https://github.com/NuvioMedia) — all credit for the app itself belongs to them and its
-contributors. This repository only adds to their work. If you enjoy Nuvio, [support the upstream project](https://nuvio.tv/support).
+Nuvio is built by [NuvioMedia](https://github.com/NuvioMedia), and all credit for the app itself belongs to them and
+its contributors. [Nuvio Enhanced](https://github.com/luqmanfadlli/NuvioMobile-Enhanced) is by luqmanfadlli, and
+[Yamtrack](https://github.com/FuzzyGrim/Yamtrack) by FuzzyGrim. This repository only adds the Yamtrack tracker to
+their work. If you enjoy Nuvio, [support the upstream project](https://nuvio.tv/support).
 
 ## License
 
-[GNU General Public License v3.0](./LICENSE) — same as upstream.
+[GNU General Public License v3.0](./LICENSE), same as upstream.

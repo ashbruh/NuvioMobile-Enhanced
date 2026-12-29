@@ -53,7 +53,8 @@ Yamtrack is write-only here: Nuvio doesn't read your Yamtrack library or progres
 `.github/workflows/yamtrack-follow.yml` checks Enhanced every 3 hours. For each new release
 it merges that tag into the `yamtrack` branch, builds an unsigned IPA, publishes it as
 `<tag>-yamtrack.<n>` and adds it to the source on the `store` branch. A merge conflict opens
-an issue instead of publishing.
+an issue instead of publishing, except when only `README.md` or `YAMTRACK.md` conflict: then this
+fork's versions are kept and the build goes on.
 
 The Yamtrack code is in new files, plus one-line hooks:
 

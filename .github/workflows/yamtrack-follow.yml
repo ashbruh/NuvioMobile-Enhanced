@@ -175,6 +175,15 @@ jobs:
           if git merge-base --is-ancestor "refs/tags/upstream-${TAG}" HEAD; then
             echo "The yamtrack branch already contains ${TAG}."
           elif ! git merge --no-edit -m "Merge Nuvio Enhanced ${TAG}" "refs/tags/upstream-${TAG}"; then
+            # This fork's README and YAMTRACK.md describe the fork; keep ours when
+            # those are the only files that conflict.
+            unresolved="$(git diff --name-only --diff-filter=U | grep -vxE 'README\.md|YAMTRACK\.md' || true)"
+            if [[ -z "${unresolved}" ]]; then
+              git checkout --ours -- README.md YAMTRACK.md 2>/dev/null || git checkout --ours -- README.md
+              git add -A -- README.md YAMTRACK.md
+              git commit --no-edit
+              echo "Kept this fork's README.md/YAMTRACK.md in the merge of ${TAG}."
+            else
             conflicts="$(git diff --name-only --diff-filter=U | sed 's/^/- /')"
             git merge --abort
             title="Merge conflict with Nuvio Enhanced ${TAG}"
@@ -185,6 +194,7 @@ jobs:
           Nothing was built or published; the source keeps offering the previous build. Resolve the merge on \`${BRANCH}\`, then run this workflow again." || true
             fi
             exit 1
+            fi
           fi
           if [[ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/${BRANCH}")" ]]; then
             if git push origin "HEAD:${BRANCH}"; then
