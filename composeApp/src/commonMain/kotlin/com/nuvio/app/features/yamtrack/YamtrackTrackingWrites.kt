@@ -20,16 +20,23 @@ import kotlin.time.Instant
  * Sends watches to Yamtrack.
  *
  * Yamtrack has no "watching now" state, so of the player's scrobbles only a stop past the
- * completion point matters: it records the movie or episode as watched. Marks made by hand in
- * Nuvio arrive through the history writer (see [YamtrackWatchedSyncAdapter]).
+ * completion point matters: it records the movie or episode as watched, through Yamtrack's
+ * official API (see YamtrackMatching.kt). Marks made by hand in Nuvio arrive through the history
+ * writer (see [YamtrackWatchedSyncAdapter]).
  */
 class YamtrackTrackingWrites internal constructor(
     private val store: YamtrackAuthStore,
     private val api: YamtrackApiClient,
+    lookup: YamtrackIdLookup = DefaultYamtrackIdLookup(api),
 ) : TrackingScrobbler, TrackingHistoryWriter {
     override val providerId = TrackingProviderId.YAMTRACK
     private val log = Logger.withTag("Yamtrack")
     private val writeLock = Mutex()
+    private val resolver = YamtrackResolver(api, lookup)
+    private val recorder = YamtrackRecorder(api)
+
+    /** Playbacks already recorded (key -> when), so a playback that ends twice counts once. */
+    private val recentPlaybacks = LinkedHashMap<String, Long>()
 
     override suspend fun scrobble(profileId: Int, action: TrackingScrobbleAction, event: TrackingScrobbleEvent) {
         if (action != TrackingScrobbleAction.STOP) return
@@ -44,7 +51,7 @@ class YamtrackTrackingWrites internal constructor(
         }
         // The same playback can end more than once (stop, resume, stop): one watch per playback.
         val idempotencyKey = event.playbackId.takeIf { it != 0L }?.let { "nuvio:$it:${target.key}" }
-        send(scope, target, "watched", watchedAtIso = null, idempotencyKey = idempotencyKey)
+        writeLock.withLock { send(scope, target, "watched", watchedAtIso = null, idempotencyKey = idempotencyKey) }
     }
 
     override suspend fun addToHistory(profileId: Int, items: Collection<TrackingHistoryItem>): TrackingMutationResult {
@@ -84,25 +91,45 @@ class YamtrackTrackingWrites internal constructor(
         watchedAtIso: String?,
         idempotencyKey: String?,
     ): Boolean {
-        val response = try {
-            api.postExt(scope, "scrobble", target.toJson(action, watchedAtIso, idempotencyKey))
+        val watched = action == "watched"
+        if (idempotencyKey != null && alreadyRecorded(idempotencyKey)) {
+            note(scope, target.label, ok = true, message = "Already recorded")
+            return true
+        }
+        val result = try {
+            val match = resolver.resolve(scope, target)
+            if (match == null) {
+                YamtrackRecordResult.NOT_FOUND
+            } else {
+                recorder.record(scope, match, watched, watchedAtIso?.let { runCatching { Instant.parse(it) }.getOrNull() })
+            }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
             note(scope, target.label, ok = false, message = (error as? YamtrackApiException)?.message ?: "Could not reach Yamtrack")
             throw error
         }
-        if (response.status !in 200..299) {
-            val message = response.errorMessage() ?: "Yamtrack could not match this item"
-            log.w { "Yamtrack $action ${target.key} -> ${response.status}: $message" }
-            note(scope, target.label, ok = false, message = message)
+        if (result == YamtrackRecordResult.NOT_FOUND) {
+            log.w { "Yamtrack $action ${target.key}: no match" }
+            note(scope, target.label, ok = false, message = "Yamtrack could not match this item")
             return false
         }
-        val result = response.string("result")
-        if (action == "watched") {
-            note(scope, target.label, ok = true, message = if (result == "duplicate") "Already recorded" else null)
+        if (idempotencyKey != null) remember(idempotencyKey)
+        if (watched) {
+            note(scope, target.label, ok = true, message = if (result == YamtrackRecordResult.DUPLICATE) "Already recorded" else null)
         }
         return true
+    }
+
+    private fun alreadyRecorded(key: String): Boolean {
+        val now = Clock.System.now().toEpochMilliseconds()
+        recentPlaybacks.entries.removeAll { now - it.value > PLAYBACK_MEMORY_MS }
+        return key in recentPlaybacks
+    }
+
+    private fun remember(key: String) {
+        recentPlaybacks[key] = Clock.System.now().toEpochMilliseconds()
+        while (recentPlaybacks.size > 256) recentPlaybacks.remove(recentPlaybacks.keys.first())
     }
 
     private fun note(scope: YamtrackAuthScope, title: String, ok: Boolean, message: String?) {
@@ -114,4 +141,8 @@ class YamtrackTrackingWrites internal constructor(
     }
 
     private fun iso(epochMs: Long): String = Instant.fromEpochMilliseconds(epochMs).toString()
+
+    private companion object {
+        const val PLAYBACK_MEMORY_MS = 24L * 60 * 60 * 1000
+    }
 }

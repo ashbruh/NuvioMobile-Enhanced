@@ -21,8 +21,8 @@ import kotlin.time.Clock
  * Yamtrack (self-hosted media tracker) as a Nuvio tracking provider.
  *
  * Records what you finish watching in Nuvio, and the watched marks you set by hand, in your
- * Yamtrack. Sign-in takes the server address and either a username and password (exchanged for
- * the account's API token) or the API token from Yamtrack's settings.
+ * Yamtrack. Sign-in takes the server address and either a username and password (used once on
+ * Yamtrack's sign-in page to read the account's API token) or the API token from Yamtrack's settings.
  */
 object YamtrackTracker : TrackingAuthProvider {
     private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -86,7 +86,7 @@ object YamtrackTracker : TrackingAuthProvider {
         try {
             when (api.checkServer(serverUrl)) {
                 YamtrackServerCheck.OK -> Unit
-                YamtrackServerCheck.NEEDS_FORK -> return fail(YamtrackAuthError.NEEDS_FORK, scope)
+                YamtrackServerCheck.API_DISABLED -> return fail(YamtrackAuthError.API_DISABLED, scope)
                 YamtrackServerCheck.BLOCKED_BY_PROXY -> return fail(YamtrackAuthError.BLOCKED_BY_PROXY, scope)
                 YamtrackServerCheck.NOT_YAMTRACK -> return fail(YamtrackAuthError.NOT_YAMTRACK, scope)
                 YamtrackServerCheck.UNREACHABLE -> return fail(YamtrackAuthError.REQUEST_FAILED, scope)

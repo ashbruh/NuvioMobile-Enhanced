@@ -23,9 +23,12 @@ Settings → Tracking → **Yamtrack** → Connect. Enter the address you open Y
 then your username and password (or the API token from Yamtrack's Settings →
 Integrations).
 
-The server must run the [`ghcr.io/ashbruh/yamtrack`](https://github.com/ashbruh/Yamtrack)
-image (Yamtrack's `dev` branch plus `/api/ext/v1/`). If Yamtrack sits behind an auth proxy
-such as Pangolin or Authelia, let `/api/*` through without the proxy's sign-in.
+The server must run the official Yamtrack image, version 0.27 or newer, with its API turned on
+(`API_ENABLED=True`). If Yamtrack sits behind an auth proxy such as Pangolin or Authelia, let
+`/api/*` through without the proxy's sign-in. Password sign-in also needs `/accounts/login/`
+and `/settings/integrations` let through: Nuvio signs in on Yamtrack's own sign-in page once to
+read your API token (the official API has no password sign-in), and keeps only the token.
+Token sign-in needs only `/api/*`.
 
 ## Nuvio account and sync
 
@@ -41,10 +44,13 @@ which Nuvio publishes for client apps.
 | You mark a movie, episode, season or show as watched | Each movie/episode is recorded as watched, at the time you marked it |
 | You unmark it | Episode: its latest watch is removed. Movie: back to In progress. Anime: progress steps back to before that episode |
 
-Items are matched by IMDb/TMDB/TVDB ID. Anime from anime addons (Kitsu, MAL, AniList IDs)
-is sent as the MAL/AniList entry with its absolute episode number; anime from IMDb-based
-addons is matched to the MAL/AniList entry you track through Yamtrack's anime mappings, or
-recorded as a TV show if that's how you track it.
+Items are matched by IMDb/TMDB/TVDB ID (IMDb and TVDB IDs are turned into TMDB IDs with
+Nuvio's TMDB key). Anime from anime addons (Kitsu, MAL, AniList IDs) is recorded on the
+MAL/AniList entry with its absolute episode number; anime from IMDb-based addons is matched to
+the MAL/AniList entry you track through AniBridge's anime mappings (the file Yamtrack's own
+Plex/Jellyfin webhooks use, downloaded when first needed), or recorded as a TV show if that's
+how you track it. All of this runs in Nuvio, on Yamtrack's official API
+(`features/yamtrack/YamtrackMatching.kt`).
 
 Yamtrack is write-only here: Nuvio doesn't read your Yamtrack library or progress.
 

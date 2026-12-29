@@ -3,7 +3,7 @@
     <string name="settings_yamtrack_connected_as">Connected to %1$s</string>
     <string name="settings_yamtrack_connected_as_user">%1$s on %2$s</string>
     <string name="settings_yamtrack_connected_description">Movies and episodes you finish in Nuvio, and anything you mark as watched, are recorded in your Yamtrack. Anime is matched to the MAL or AniList entry you track.</string>
-    <string name="settings_yamtrack_sign_in_description">Record what you watch in your self-hosted Yamtrack. Needs a server running the ashbruh/Yamtrack image.</string>
+    <string name="settings_yamtrack_sign_in_description">Record what you watch in your self-hosted Yamtrack (0.27 or newer, with its API turned on).</string>
     <string name="settings_yamtrack_connect">Connect Yamtrack</string>
     <string name="settings_yamtrack_disconnect">Disconnect</string>
     <string name="settings_yamtrack_disconnect_title">Disconnect Yamtrack?</string>
@@ -12,7 +12,7 @@
     <string name="settings_yamtrack_last_sent">Last sent: %1$s</string>
     <string name="settings_yamtrack_last_failed">Not recorded: %1$s (%2$s)</string>
     <string name="settings_yamtrack_dialog_title">Connect Yamtrack</string>
-    <string name="settings_yamtrack_dialog_message">Use the address you open Yamtrack at. If it sits behind an auth proxy, let /api/* through without the proxy sign-in.</string>
+    <string name="settings_yamtrack_dialog_message">Use the address you open Yamtrack at. If it sits behind an auth proxy, let /api/* through without the proxy sign-in (for password sign-in, /accounts/login/ and /settings/integrations too).</string>
     <string name="settings_yamtrack_address">Server address</string>
     <string name="settings_yamtrack_address_hint">yamtrack.example.com</string>
     <string name="settings_yamtrack_mode_password">Password</string>
@@ -25,8 +25,8 @@
     <string name="settings_yamtrack_error_missing">Fill in the address and your sign-in details.</string>
     <string name="settings_yamtrack_error_address">That does not look like a web address.</string>
     <string name="settings_yamtrack_error_not_yamtrack">No Yamtrack server answered at this address.</string>
-    <string name="settings_yamtrack_error_needs_fork">This Yamtrack doesn’t have the extras Nuvio needs. Run the ghcr.io/ashbruh/yamtrack image.</string>
-    <string name="settings_yamtrack_error_proxy">A sign-in page answered instead of Yamtrack. Let /api/* bypass your auth proxy.</string>
+    <string name="settings_yamtrack_error_api_disabled">Yamtrack’s API is turned off. Set API_ENABLED=True on the server and restart it.</string>
+    <string name="settings_yamtrack_error_proxy">A sign-in page answered instead of Yamtrack. Let /api/* bypass your auth proxy, or for password sign-in also /accounts/login/ and /settings/integrations.</string>
     <string name="settings_yamtrack_error_credentials">Incorrect username or password.</string>
     <string name="settings_yamtrack_error_token">Yamtrack did not accept this API token.</string>
     <string name="settings_yamtrack_error_rate_limited">Too many failed sign-ins. Try again in 15 minutes.</string>
