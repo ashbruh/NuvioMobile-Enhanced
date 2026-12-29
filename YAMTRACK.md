@@ -36,6 +36,13 @@ Your normal Nuvio account works. Each build reads the official server's address 
 client key from [`api.nuvio.tv/.well-known/nuvio`](https://api.nuvio.tv/.well-known/nuvio),
 which Nuvio publishes for client apps.
 
+## Updates
+
+Nuvio's in-app updater follows this fork's releases instead of Enhanced's: it offers a newer
+`<tag>-yamtrack.<n>` build, downloads its IPA and opens the share sheet, where you pick
+SideStore, AltStore or another installer. The SideStore source offers the same builds.
+"What's New" still shows Enhanced's release history.
+
 ## What gets recorded
 
 | In Nuvio | In Yamtrack |
@@ -70,7 +77,8 @@ The Yamtrack code is in new files, plus one-line hooks:
 - `composeApp/src/commonMain/composeResources/values/strings_yamtrack.xml`, `drawable/yamtrack_logo.png`
 - Hooks: `TrackingProviderId.YAMTRACK`, `YamtrackTracker.register()` in
   `TrackingProviderBootstrap.kt`, `YamtrackProviderCard(...)` in `TrackingProviderCards.kt`,
-  and the Android storage init in `MainActivity.kt`.
+  the Android storage init in `MainActivity.kt`,
+  and in `features/updater/` the release repository and `-yamtrack.<n>` tags (`YamtrackReleases`).
 
 ### Optional secrets and variables
 

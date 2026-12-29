@@ -1,12 +1,19 @@
 package com.nuvio.app.features.updater
 
+import com.nuvio.app.features.yamtrack.YamtrackReleases
+
 internal data class SemanticVersion(
     val major: Long,
     val minor: Long,
     val patch: Long,
-    val prerelease: List<String>
+    val prerelease: List<String>,
+    /** This fork's build of the version, see [YamtrackReleases]. */
+    val yamtrackBuild: Int = 0,
 ) : Comparable<SemanticVersion> {
-    override fun compareTo(other: SemanticVersion): Int {
+    override fun compareTo(other: SemanticVersion): Int =
+        comparePrecedence(other).takeIf { it != 0 } ?: compareValues(yamtrackBuild, other.yamtrackBuild)
+
+    private fun comparePrecedence(other: SemanticVersion): Int {
         compareValues(major, other.major).takeIf { it != 0 }?.let { return it }
         compareValues(minor, other.minor).takeIf { it != 0 }?.let { return it }
         compareValues(patch, other.patch).takeIf { it != 0 }?.let { return it }
@@ -56,7 +63,8 @@ internal object VersionUtils {
     }
 
     fun parse(raw: String?): SemanticVersion? {
-        val match = versionPattern.matchEntire(normalize(raw)) ?: return null
+        val (version, yamtrackBuild) = YamtrackReleases.split(normalize(raw))
+        val match = versionPattern.matchEntire(version) ?: return null
         return SemanticVersion(
             major = match.groupValues[1].toLongOrNull() ?: return null,
             minor = match.groupValues[2].toLongOrNull() ?: return null,
@@ -64,7 +72,8 @@ internal object VersionUtils {
             prerelease = match.groupValues[4]
                 .takeIf(String::isNotEmpty)
                 ?.split('.')
-                .orEmpty()
+                .orEmpty(),
+            yamtrackBuild = yamtrackBuild,
         )
     }
 

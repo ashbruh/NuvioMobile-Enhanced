@@ -330,11 +330,14 @@ jobs:
           cat > notes.md <<EOF
           Nuvio Enhanced [${TAG}](https://github.com/${UPSTREAM_REPOSITORY}/releases/tag/${TAG}) with the Yamtrack tracker added.
 
-          - Enhanced's changes: see the [${TAG} release notes](https://github.com/${UPSTREAM_REPOSITORY}/releases/tag/${TAG}).
-          - Yamtrack: Settings → Tracking → Yamtrack. Needs a server running \`ghcr.io/ashbruh/yamtrack\`.
+          - Yamtrack: Settings → Tracking → Yamtrack. Needs Yamtrack 0.27 or newer with \`API_ENABLED=True\`.
+          - Unsigned IPA (version ${VERSION}, build ${BUILD_NUMBER}); install with SideStore/AltStore or sign it yourself.
 
-          Unsigned IPA (version ${VERSION}, build ${BUILD_NUMBER}); install with SideStore/AltStore or sign it yourself.
           EOF
+          # The in-app updater shows these notes, so include Enhanced's own. Drop the
+          # @names: they would notify Enhanced's contributors about this fork's builds.
+          gh api "repos/${UPSTREAM_REPOSITORY}/releases/tags/${TAG}" --jq '.body // ""' \
+            | tr -d '\r' | sed -E 's/[[:space:]]*@[A-Za-z0-9-]+//g' >> notes.md || true
           args=("${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --target "${BRANCH}" --title "Nuvio ${VERSION} + Yamtrack" --notes-file notes.md)
           if [[ "${PRERELEASE}" == "true" ]]; then args+=(--prerelease); fi
           gh release create "${args[@]}" "${ipa}"
