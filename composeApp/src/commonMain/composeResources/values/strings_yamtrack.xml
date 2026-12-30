@@ -27,6 +27,7 @@
     <string name="settings_yamtrack_error_not_yamtrack">No Yamtrack server answered at this address.</string>
     <string name="settings_yamtrack_error_api_disabled">Yamtrack’s API is turned off. Set API_ENABLED=True on the server and restart it.</string>
     <string name="settings_yamtrack_error_proxy">A sign-in page answered instead of Yamtrack. Let /api/* bypass your auth proxy, or for password sign-in also /accounts/login/ and /settings/integrations.</string>
+    <string name="settings_yamtrack_error_integrations">Your password worked, but an auth proxy blocked Yamtrack\'s integrations page. Let /settings/integrations bypass the proxy sign-in, or sign in with your API token.</string>
     <string name="settings_yamtrack_error_credentials">Incorrect username or password.</string>
     <string name="settings_yamtrack_error_token">Yamtrack did not accept this API token.</string>
     <string name="settings_yamtrack_error_rate_limited">Too many failed sign-ins. Try again in 15 minutes.</string>

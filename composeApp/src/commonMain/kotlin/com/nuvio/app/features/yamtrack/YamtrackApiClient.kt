@@ -106,11 +106,25 @@ internal class YamtrackApiClient(
             else -> throw YamtrackApiException(posted.status, "Yamtrack refused the sign-in")
         }
 
+        // Yamtrack accepted the password. If the integrations page then redirects anywhere but
+        // Yamtrack's own sign-in, or answers with a page that has no token, an auth proxy such as
+        // Pangolin is guarding it: say so rather than calling the password wrong.
         val page = web("$base/settings/integrations", HttpMethod.Get, null, cookies, referer = null)
-        if (page.status in 300..399) throw YamtrackAuthException(YamtrackAuthError.INVALID_CREDENTIALS)
+        if (page.status in 300..399) {
+            throw YamtrackAuthException(
+                if (isYamtrackSignIn(page.location, base)) YamtrackAuthError.INVALID_CREDENTIALS
+                else YamtrackAuthError.INTEGRATIONS_BLOCKED,
+            )
+        }
         val token = htmlAttribute(page.body, "id=\"token\"", "value")?.takeIf(String::isNotBlank)
-            ?: throw YamtrackAuthException(YamtrackAuthError.BLOCKED_BY_PROXY)
+            ?: throw YamtrackAuthException(YamtrackAuthError.INTEGRATIONS_BLOCKED)
         return token to username
+    }
+
+    private fun isYamtrackSignIn(location: String?, base: String): Boolean = when {
+        location == null -> false
+        location.startsWith("/") -> location.startsWith("/accounts/login")
+        else -> location.startsWith("$base/accounts/login")
     }
 
     /** True when the token is accepted by the official API. */

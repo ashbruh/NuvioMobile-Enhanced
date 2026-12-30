@@ -375,6 +375,27 @@ class YamtrackTest {
     }
 
     @Test
+    fun passwordSignInBlockedByAProxyIsNotAWrongPassword() = runTest {
+        val loginForm = """<input type="hidden" name="csrfmiddlewaretoken" value="c">"""
+        val server = Server { request ->
+            when {
+                request.path == "/accounts/login/" && request.method == HttpMethod.Get -> Reply(200, loginForm, "text/html")
+                request.path == "/accounts/login/" -> Reply(302, "", "text/html", listOf("Location" to "/"))
+                request.path == "/settings/integrations" ->
+                    Reply(302, "", "text/html", listOf("Location" to "https://auth.example.com/auth/resource/abc?redirect=x"))
+                else -> Reply(404)
+            }
+        }
+        val api = YamtrackApiClient(YamtrackAuthStore(MemoryPersistence(), 1), server.client)
+        try {
+            api.exchangePassword("https://yt.example.com", "ahmed", "right")
+            fail("expected a sign-in failure")
+        } catch (error: YamtrackAuthException) {
+            assertEquals(YamtrackAuthError.INTEGRATIONS_BLOCKED, error.error)
+        }
+    }
+
+    @Test
     fun readsCookiesJoinedByTheEngine() {
         val joined = YamtrackResponse(200, "", null, cookies = listOf("csrftoken=a1; expires=Wed, 29 Dec 2027 08:00:00 GMT; Path=/, sessionid=b2; Path=/"))
         assertEquals(mapOf("csrftoken" to "a1", "sessionid" to "b2"), joined.cookieValues())

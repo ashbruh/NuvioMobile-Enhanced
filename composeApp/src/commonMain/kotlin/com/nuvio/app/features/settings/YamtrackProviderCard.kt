@@ -371,6 +371,7 @@ private fun yamtrackErrorMessage(error: YamtrackAuthError?): String? = when (err
     YamtrackAuthError.NOT_YAMTRACK -> stringResource(Res.string.settings_yamtrack_error_not_yamtrack)
     YamtrackAuthError.API_DISABLED -> stringResource(Res.string.settings_yamtrack_error_api_disabled)
     YamtrackAuthError.BLOCKED_BY_PROXY -> stringResource(Res.string.settings_yamtrack_error_proxy)
+    YamtrackAuthError.INTEGRATIONS_BLOCKED -> stringResource(Res.string.settings_yamtrack_error_integrations)
     YamtrackAuthError.INVALID_CREDENTIALS -> stringResource(Res.string.settings_yamtrack_error_credentials)
     YamtrackAuthError.INVALID_TOKEN -> stringResource(Res.string.settings_yamtrack_error_token)
     YamtrackAuthError.RATE_LIMITED -> stringResource(Res.string.settings_yamtrack_error_rate_limited)
