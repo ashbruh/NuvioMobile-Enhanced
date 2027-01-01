@@ -5,9 +5,9 @@ import com.nuvio.app.core.build.AppVersionConfig
 /**
  * This fork's own releases, which the in-app updater follows.
  *
- * They are tagged `<Enhanced tag>-yamtrack.<n>`, for example `1.1.0-beta.13-yamtrack.2`. The app's
- * version name stays Enhanced's (`1.1.0-beta.13`); `yamtrack-follow.yml` sets the build number to
- * Enhanced's build number × 100 + n, so n is read back from there.
+ * They are tagged `<Enhanced tag>-yamtrack.<n>`, for example `1.1.0-beta.13-yamtrack.2`.
+ * `yamtrack-follow.yml` sets the app's version name to the Enhanced tag (`1.1.0-beta.13`) and the
+ * build number to Enhanced's build number × 100 + n, so n is read back from there.
  */
 internal object YamtrackReleases {
     const val REPOSITORY = "ashbruh/NuvioMobile-Enhanced"

@@ -215,6 +215,15 @@ jobs:
           set -euo pipefail
           file=iosApp/Configuration/Version.xcconfig
           version="$(sed -nE 's/^[[:space:]]*MARKETING_VERSION[[:space:]]*=[[:space:]]*([^[:space:]#]+).*$/\1/p' "${file}" | head -n 1)"
+          # Enhanced doesn't always bump MARKETING_VERSION for a release (1.1.0 shipped as
+          # 1.1.0-beta.13), which would give this build the same version and build number
+          # as an earlier one, so SideStore and the in-app updater couldn't tell them apart.
+          # Name the build after the release tag instead. Not committed.
+          if [[ "${TAG}" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9A-Za-z.]+)?$ && "${TAG}" != "${version}" ]]; then
+            echo "Enhanced's MARKETING_VERSION is ${version}; using the release tag ${TAG}."
+            version="${TAG}"
+            sed -i '' -E "s/^([[:space:]]*MARKETING_VERSION[[:space:]]*=[[:space:]]*).*/\1${version}/" "${file}"
+          fi
           upstream_build="$(sed -nE 's/^[[:space:]]*CURRENT_PROJECT_VERSION[[:space:]]*=[[:space:]]*([0-9]+).*$/\1/p' "${file}" | head -n 1)"
           # Above Enhanced's own build number, so SideStore offers this build over an
           # installed Enhanced of the same version. Not committed.
