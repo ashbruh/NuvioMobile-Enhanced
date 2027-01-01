@@ -29,6 +29,15 @@
         {
           "version": "1.1.0-beta.13",
           "buildVersion": "17101",
+          "date": "2027-01-01T04:18:03Z",
+          "localizedDescription": "Nuvio Enhanced 1.1.0 + Yamtrack tracker. Release: https://github.com/ashbruh/NuvioMobile-Enhanced/releases/tag/1.1.0-yamtrack.1",
+          "downloadURL": "https://github.com/ashbruh/NuvioMobile-Enhanced/releases/download/1.1.0-yamtrack.1/nuvio-1.1.0-beta.13-yamtrack.ipa",
+          "size": 101938513,
+          "minOSVersion": "16.1"
+        },
+        {
+          "version": "1.1.0-beta.13",
+          "buildVersion": "17101",
           "date": "2026-12-29T22:10:57Z",
           "localizedDescription": "Nuvio Enhanced 1.1.0-beta.13 + Yamtrack tracker. Release: https://github.com/ashbruh/NuvioMobile-Enhanced/releases/tag/1.1.0-beta.13-yamtrack.1",
           "downloadURL": "https://github.com/ashbruh/NuvioMobile-Enhanced/releases/download/1.1.0-beta.13-yamtrack.1/nuvio-1.1.0-beta.13-yamtrack.ipa",
@@ -55,10 +64,10 @@
         }
       ],
       "version": "1.1.0-beta.13",
-      "versionDate": "2026-12-29T22:10:57Z",
-      "versionDescription": "Nuvio Enhanced 1.1.0-beta.13 + Yamtrack tracker. Release: https://github.com/ashbruh/NuvioMobile-Enhanced/releases/tag/1.1.0-beta.13-yamtrack.1",
-      "downloadURL": "https://github.com/ashbruh/NuvioMobile-Enhanced/releases/download/1.1.0-beta.13-yamtrack.1/nuvio-1.1.0-beta.13-yamtrack.ipa",
-      "size": 101886195
+      "versionDate": "2027-01-01T04:18:03Z",
+      "versionDescription": "Nuvio Enhanced 1.1.0 + Yamtrack tracker. Release: https://github.com/ashbruh/NuvioMobile-Enhanced/releases/tag/1.1.0-yamtrack.1",
+      "downloadURL": "https://github.com/ashbruh/NuvioMobile-Enhanced/releases/download/1.1.0-yamtrack.1/nuvio-1.1.0-beta.13-yamtrack.ipa",
+      "size": 101938513
     }
   ]
 }
