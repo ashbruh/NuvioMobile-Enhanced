@@ -81,6 +81,16 @@ jobs:
           if (( built > 0 )) && [[ "${REBUILD:-false}" != "true" ]]; then
             build=false
             echo "Enhanced ${tag} already has a Yamtrack build."
+            # Builds from before 2027-01-01 kept Enhanced's MARKETING_VERSION, which can lag
+            # behind the tag (1.1.0 shipped as 1.1.0-beta.13). If the sideload source's newest
+            # build isn't named after this tag, SideStore can't offer it, so build it again.
+            # Once a build carries the tag's version this never fires again for that tag.
+            source_version="$(gh api "repos/${GITHUB_REPOSITORY}/contents/source.json?ref=store" --jq '.content' \
+              | base64 --decode | jq -r '.apps[0].versions[0].version // empty' 2>/dev/null || true)"
+            if [[ "${tag}" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9A-Za-z.]+)?$ && -n "${source_version}" && "${source_version}" != "${tag}" ]]; then
+              build=true
+              echo "The sideload source's newest build says ${source_version}, not ${tag}; building ${tag} again."
+            fi
           fi
           index=$(( built + 1 ))
           {
